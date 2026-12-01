@@ -135,6 +135,7 @@ export const load = (async ({ url }) => {
                         select: {
                             id: true,
                             quantity: true,
+                            offered: true,
                             claims: {
                                 select: {
                                     id: true,
@@ -182,7 +183,8 @@ export const load = (async ({ url }) => {
                     hideOwner: list.hideOwner,
                     owner: list.owner,
                     claimedCount: undefined,
-                    itemCount: list.items.reduce((accum, { item }) => accum + (item.quantity || 1), 0),
+                    // Une idée = une ligne, quelle que soit la quantité demandée.
+                    itemCount: list.items.length,
                     unapprovedCount: list._count.items
                 };
             }),
@@ -190,15 +192,15 @@ export const load = (async ({ url }) => {
             .filter((list) => userIdFilter.length === 0 || userIdFilter.includes(list.owner.id))
             .map((list) => {
                 const claimedCount = list.items
-                    .filter((it) => it.approved)
+                    .filter((it) => it.approved && !it.item.offered)
                     .reduce((accum, { item }) => {
                         if (item.quantity === null) return accum;
                         const itemClaimed = item.claims.reduce((a, { quantity }) => a + quantity, 0);
                         return accum + Math.min(itemClaimed, item.quantity);
                     }, 0);
-                const itemCount = list.items
-                    .filter((it) => it.approved)
-                    .reduce((accum, { item }) => accum + (item.quantity || 1), 0);
+                // Même chose que ce qui s'affiche en ouvrant la liste : une idée par ligne,
+                // sans les idées déjà offertes (elles ne sont plus que dans l'historique).
+                const itemCount = list.items.filter((it) => it.approved && !it.item.offered).length;
                 const items = list.items.map((it) => ({ id: it.item.id }));
                 return {
                     id: list.id,

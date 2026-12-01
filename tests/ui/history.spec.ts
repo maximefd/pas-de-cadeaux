@@ -89,3 +89,34 @@ test("marking an idea as given can be undone right away", async ({ page: ownerPa
     await otherPage.waitForTimeout(5000);
     expect(requests).toHaveLength(0);
 });
+
+// Le compteur « N idées » de l'accueil doit annoncer exactement ce qu'on voit en ouvrant la liste :
+// une idée par ligne (même avec une quantité de 2) et aucune idée déjà offerte.
+test("the idea count matches what the list shows", async ({ page: ownerPage, additionalPage: otherPage }) => {
+    const itemName = randomString();
+
+    const ownerLists = new ListsPage(ownerPage);
+    await ownerLists.goto();
+    const ownerListPage = await ownerLists.openMyList();
+    const listId = ownerListPage.getId();
+    const createItemPage = await ownerListPage.createItem();
+    await createItemPage.getForm().then(async (f) => {
+        await f.fillName(itemName);
+        await f.fillQuantity(2);
+    });
+    await createItemPage.create();
+
+    const countOnHome = () => otherPage.locator(`a[href="/lists/${listId}"]`).getByTestId("item-count");
+
+    await otherPage.goto("/lists");
+    await expect(countOnHome()).toHaveText(/^\s*1 idea\b/);
+
+    await otherPage.goto(`/lists/${listId}`);
+    await otherPage.getByRole("button", { name: "Remove" }).click();
+    await otherPage.locator("[data-testid=remove-offered]:visible").click();
+    await expect(otherPage.getByTestId("name").filter({ hasText: itemName })).toHaveCount(0);
+    await otherPage.waitForResponse((r) => r.url().endsWith("/offered") && r.ok());
+
+    await otherPage.goto("/lists");
+    await expect(countOnHome()).toHaveText(/Nothing yet/);
+});

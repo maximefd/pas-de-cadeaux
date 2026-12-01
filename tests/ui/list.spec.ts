@@ -287,9 +287,9 @@ test("list shows item count correctly", async ({ page, userData, additionalPage:
         .then((item) => item.assertName(itemData.name))
         .then((item) => item.assertDesiredQuantity(8));
 
-    // Validate list card shows 8 items
+    // La quantité souhaitée ne change pas le compteur : une idée reste une idée
     await otherListsPage.goto();
-    await otherListsPage.getListByOwner(userData.name).then((l) => l.assertItemCount(8));
+    await otherListsPage.getListByOwner(userData.name).then((l) => l.assertItemCount(1));
 
     // Delete item
     await listPage.goto();
