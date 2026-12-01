@@ -106,8 +106,7 @@ test("the idea count matches what the list shows", async ({ page: ownerPage, add
     });
     await createItemPage.create();
 
-    const countOnHome = () =>
-        otherPage.locator(`a[href="/lists/${listId}"]`).getByTestId("item-count");
+    const countOnHome = () => otherPage.locator(`a[href="/lists/${listId}"]`).getByTestId("item-count");
 
     await otherPage.goto("/lists");
     await expect(countOnHome()).toHaveText(/^\s*1 idea\b/);
